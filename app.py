@@ -9,6 +9,7 @@ channel URL or local file paths to any third-party service.
 from __future__ import annotations
 
 import json
+import csv
 import subprocess
 import sys
 import threading
@@ -20,7 +21,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 import yt_captions
 
@@ -88,10 +89,15 @@ def build_command(payload: dict[str, Any]) -> tuple[list[str], Path, Path]:
 def channel_summary(channel_url: str) -> dict[str, Any]:
     canonical = yt_captions.normalize_channel_url(channel_url)
     manifest = yt_captions.manifest_path(canonical, OUTPUT_ROOT)
+    return manifest_summary(manifest, canonical)
+
+
+def manifest_summary(manifest: Path, channel_url: str) -> dict[str, Any]:
     rows = yt_captions.load_manifest(manifest)
     counts = Counter(row["status"] for row in rows)
     return {
-        "channel_url": canonical,
+        "channel_url": channel_url,
+        "folder_name": manifest.parent.name,
         "channel_directory": str(manifest.parent),
         "manifest_path": str(manifest),
         "captions_path": str(manifest.parent / "captions"),
@@ -99,6 +105,82 @@ def channel_summary(channel_url: str) -> dict[str, Any]:
         "total": len(rows),
         "counts": {status: counts[status] for status in ("pending", "processing", "complete", "no_captions", "failed")},
     }
+
+
+def inferred_channel_url(folder_name: str) -> str:
+    label, _separator, _digest = folder_name.rpartition("-")
+    label = label or folder_name
+    if label.startswith("UC") and len(label) == 24:
+        return f"https://www.youtube.com/channel/{label}"
+    return f"https://www.youtube.com/@{label}"
+
+
+def saved_manifest(folder_name: str) -> Path:
+    if not folder_name or Path(folder_name).name != folder_name:
+        raise ValueError("Invalid saved channel folder.")
+    manifest = (OUTPUT_ROOT / folder_name / "videos.csv").resolve()
+    if OUTPUT_ROOT.resolve() not in manifest.parents or not manifest.is_file():
+        raise ValueError("Saved channel not found.")
+    return manifest
+
+
+def saved_channel_url(channel_directory: Path) -> str:
+    metadata = channel_directory / "channel.csv"
+    if metadata.is_file():
+        with metadata.open("r", encoding="utf-8-sig", newline="") as handle:
+            row = next(iter(csv.DictReader(handle)), None)
+        if row and row.get("channel_url"):
+            return yt_captions.normalize_channel_url(row["channel_url"])
+    return inferred_channel_url(channel_directory.name)
+
+
+def saved_channel_summary(folder_name: str) -> dict[str, Any]:
+    manifest = saved_manifest(folder_name)
+    return manifest_summary(manifest, saved_channel_url(manifest.parent))
+
+
+def list_saved_channels() -> list[dict[str, Any]]:
+    channels: list[dict[str, Any]] = []
+    if not OUTPUT_ROOT.exists():
+        return channels
+    for manifest in OUTPUT_ROOT.glob("*/videos.csv"):
+        try:
+            summary = manifest_summary(manifest, saved_channel_url(manifest.parent))
+        except ValueError:
+            continue
+        summary["label"] = manifest.parent.name.rsplit("-", 1)[0]
+        summary["updated_at"] = datetime.fromtimestamp(manifest.stat().st_mtime, timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        channels.append(summary)
+    return sorted(channels, key=lambda item: item["updated_at"], reverse=True)
+
+
+def downloaded_captions(folder_name: str, limit: int = 30) -> list[dict[str, Any]]:
+    manifest = saved_manifest(folder_name)
+    channel_dir = manifest.parent.resolve()
+    rows = [row for row in yt_captions.load_manifest(manifest) if row["status"] == yt_captions.COMPLETE]
+    rows.sort(key=lambda row: row["last_attempt_at"], reverse=True)
+    downloads: list[dict[str, Any]] = []
+    for row in rows[:limit]:
+        relative_path = Path(row["caption_path"])
+        candidate = (channel_dir / relative_path).resolve()
+        if channel_dir not in candidate.parents or not candidate.is_dir():
+            continue
+        tracks: list[dict[str, str]] = []
+        for track_type in ("manual", "auto"):
+            for caption in sorted((candidate / track_type).glob("*.vtt")):
+                if caption.is_file():
+                    tracks.append(
+                        {
+                            "track_type": track_type,
+                            "name": caption.name,
+                            "url": "/api/caption-files/" + "/".join(
+                                quote(part, safe="") for part in (folder_name, row["video_id"], track_type, caption.name)
+                            ),
+                        }
+                    )
+        if tracks:
+            downloads.append({"video_id": row["video_id"], "title": row["title"], "video_url": row["url"], "tracks": tracks})
+    return downloads
 
 
 @dataclass
@@ -211,6 +293,26 @@ class AppHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802
         request = urlparse(self.path)
+        if request.path == "/api/saved-channels":
+            self.send_json({"channels": list_saved_channels()})
+            return
+        if request.path.startswith("/api/saved-channels/"):
+            suffix = request.path.removeprefix("/api/saved-channels/")
+            if suffix.endswith("/downloads"):
+                folder_name = unquote(suffix.removesuffix("/downloads").rstrip("/"))
+                try:
+                    self.send_json({"downloads": downloaded_captions(folder_name)})
+                except ValueError as exc:
+                    self.send_json({"error": str(exc)}, HTTPStatus.NOT_FOUND)
+                return
+            try:
+                self.send_json(saved_channel_summary(unquote(suffix)))
+            except ValueError as exc:
+                self.send_json({"error": str(exc)}, HTTPStatus.NOT_FOUND)
+            return
+        if request.path.startswith("/api/caption-files/"):
+            self.serve_caption_file(request.path)
+            return
         if request.path == "/api/channel":
             values = parse_qs(request.query)
             try:
@@ -236,6 +338,31 @@ class AppHandler(BaseHTTPRequestHandler):
                 self.send_json(run.snapshot())
             return
         self.serve_static(request.path)
+
+    def serve_caption_file(self, request_path: str) -> None:
+        parts = [unquote(part) for part in request_path.split("/") if part]
+        if len(parts) != 6 or parts[:2] != ["api", "caption-files"]:
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return
+        _api, _captions, folder_name, video_id, track_type, filename = parts
+        if track_type not in {"manual", "auto"} or Path(filename).name != filename or not filename.endswith(".vtt"):
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return
+        try:
+            channel_dir = saved_manifest(folder_name).parent.resolve()
+        except ValueError:
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return
+        caption = (channel_dir / "captions" / video_id / track_type / filename).resolve()
+        if channel_dir not in caption.parents or not caption.is_file():
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return
+        content = caption.read_bytes()
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "text/vtt; charset=utf-8")
+        self.send_header("Content-Length", str(len(content)))
+        self.end_headers()
+        self.wfile.write(content)
 
     def do_POST(self) -> None:  # noqa: N802
         if self.path != "/api/runs":

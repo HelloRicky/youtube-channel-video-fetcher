@@ -91,6 +91,8 @@ python3 app.py
 
 Then open [http://127.0.0.1:8765](http://127.0.0.1:8765). The UI lets you enter a channel address, run discovery, sync recent videos, and download a deliberately small batch. It shows the live combined command log, the CSV manifest path, the captions directory, and the current queue counts.
 
+On startup, the UI scans `data/*/videos.csv` and automatically selects the most recently updated saved channel. Choose another channel from **已保存频道** to restore its queue and local paths; its downloaded VTT files are listed below the controls and can be opened directly in the browser. New discoveries record their canonical channel URL in a one-row `channel.csv` next to the manifest. Existing folders without that file are supported by inferring a handle from the folder name.
+
 The interface binds to `127.0.0.1` only, so it is accessible only from this Mac. It permits one task at a time to prevent concurrent writes to the CSV manifest.
 
 Each UI run also persists its combined log under `data/runs/<run-id>.log`. Start with one worker, a single video, and a two-second request interval. If YouTube returns HTTP 429, wait before using the UI's **retry failed tasks** option; raising concurrency or using `all` languages makes rate limiting more likely.

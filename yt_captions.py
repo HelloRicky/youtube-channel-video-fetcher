@@ -40,6 +40,7 @@ FIELDNAMES = [
     "last_attempt_at",
     "error",
 ]
+CHANNEL_FIELDNAMES = ["channel_url", "recorded_at"]
 
 TAB_NAMES = ("videos", "shorts", "streams")
 PENDING = "pending"
@@ -202,6 +203,25 @@ def manifest_path(channel_url: str, output_root: Path) -> Path:
     return channel_directory(channel_url, output_root) / "videos.csv"
 
 
+def channel_metadata_path(channel_url: str, output_root: Path) -> Path:
+    return channel_directory(channel_url, output_root) / "channel.csv"
+
+
+def write_channel_metadata(channel_url: str, output_root: Path) -> None:
+    """Record the canonical channel address beside its manifest for the local UI."""
+    canonical = normalize_channel_url(channel_url)
+    path = channel_metadata_path(canonical, output_root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        "w", encoding="utf-8", newline="", dir=path.parent, delete=False, prefix=f".{path.name}."
+    ) as handle:
+        writer = csv.DictWriter(handle, fieldnames=CHANNEL_FIELDNAMES)
+        writer.writeheader()
+        writer.writerow({"channel_url": canonical, "recorded_at": utc_now()})
+        temporary_path = Path(handle.name)
+    os.replace(temporary_path, path)
+
+
 def run_discovery(args: argparse.Namespace, incremental: bool) -> int:
     path = manifest_path(args.channel_url, args.output_root)
     existing = load_manifest(path)
@@ -209,6 +229,7 @@ def run_discovery(args: argparse.Namespace, incremental: bool) -> int:
     discovered = discover_entries(args.channel_url, lookback=lookback, verbose=args.verbose)
     rows, additions = merge_discoveries(existing, discovered)
     write_manifest(path, rows)
+    write_channel_metadata(args.channel_url, args.output_root)
     scope = f"latest {args.sync_lookback} entries per tab" if incremental else "all available entries"
     print(f"Scanned {scope}; found {len(discovered)} unique videos, added {additions} new rows.")
     print(f"Manifest: {path}")

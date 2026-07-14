@@ -27,6 +27,10 @@
       .dot { width: 8px; height: 8px; background: var(--green); border-radius: 100%; box-shadow: 0 0 0 4px #dce6df; }
       .side-label, label { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
       .paths { display: grid; gap: 18px; }
+      .saved-channels { display: grid; gap: 9px; }
+      .channel-picker { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+      select { min-width: 0; width: 100%; padding: 9px 0; border: 0; border-bottom: 1px solid var(--ink); background: transparent; color: var(--ink); font: 14px var(--sans); outline: none; }
+      select:focus { border-color: var(--accent); }
       .toggles { display: flex; flex-wrap: wrap; gap: 16px; }
       .path-block { display: grid; gap: 6px; }
       code { font-family: var(--mono); overflow-wrap: anywhere; font-size: 12px; line-height: 1.45; }
@@ -60,6 +64,18 @@
       .count span { color: var(--muted); font: 11px var(--mono); }
       .storage { margin-top: 26px; display: grid; gap: 13px; }
       .storage p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+      .downloads-header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-top: 38px; padding: 12px 0; border-top: 1px solid var(--line); }
+      .downloads-header h2 { margin: 0; }
+      .downloads-header span { color: var(--muted); font-size: 12px; }
+      .downloads-list { border-top: 1px solid var(--line); }
+      .download-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; padding: 15px 0; border-bottom: 1px solid var(--line); align-items: center; }
+      .download-title { color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+      .download-title:hover { color: var(--accent-dark); }
+      .download-id { margin-top: 4px; color: var(--muted); font: 11px var(--mono); }
+      .caption-links { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 7px; }
+      .caption-file { color: var(--ink); border-bottom: 1px solid var(--accent); text-decoration: none; font: 12px var(--mono); }
+      .caption-file:hover { color: var(--accent-dark); }
+      .downloads-empty { padding: 17px 0; color: var(--muted); font-size: 13px; }
       .log-header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-top: 44px; padding: 12px 0; border-top: 1px solid var(--ink); }
       .log-header h2 { margin: 0; }
       .log-header span { color: var(--muted); font-size: 12px; }
@@ -72,7 +88,7 @@
       .log-header { animation-delay: .14s; }
       @keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
       @media (max-width: 780px) { .app { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); padding: 22px; gap: 20px; } .paths { grid-template-columns: 1fr 1fr; } .hint { margin-top: 0; } main { padding: 27px 22px; } .workspace { grid-template-columns: 1fr; gap: 33px; } .queue { border-left: 0; border-top: 1px solid var(--line); padding: 25px 0 0; } }
-      @media (max-width: 480px) { .controls, .paths { grid-template-columns: 1fr; } header { display: block; } .run-state { margin-top: 14px; } }
+      @media (max-width: 480px) { .controls, .paths { grid-template-columns: 1fr; } header { display: block; } .run-state { margin-top: 14px; } .download-row { grid-template-columns: 1fr; gap: 9px; } .caption-links { justify-content: flex-start; } }
       @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
     </style>
   </head>
@@ -83,16 +99,20 @@
           <div class="brand">Caption<span>Queue</span></div>
           <div class="server"><i class="dot"></i>仅在此 Mac 上运行</div>
         </div>
+        <section class="saved-channels" aria-label="Saved channels">
+          <span class="side-label">已保存频道</span>
+          <div class="channel-picker"><select id="savedChannels" aria-label="选择已保存频道"><option>正在读取本地文件夹…</option></select><button id="refreshChannelsBtn" type="button">刷新</button></div>
+        </section>
         <div class="paths">
           <div class="path-block"><span class="side-label">任务清单（CSV）</span><code id="manifestPath">输入频道地址后显示</code></div>
               <div class="path-block"><span class="side-label">字幕目录（VTT）</span><code id="captionsPath">输入频道地址后显示</code></div>
               <div class="path-block"><span class="side-label">运行日志</span><code id="lastLogPath">输入频道地址后显示</code></div>
         </div>
-        <p class="hint">同一时间只运行一个任务，以保证 <code>videos.csv</code> 的状态一致。日志保留在当前浏览器会话中。</p>
+        <p class="hint">选择已有频道即可继续处理，并浏览已下载字幕。新频道仍可直接输入地址；同一时间只运行一个任务，以保证 <code>videos.csv</code> 的状态一致。</p>
       </aside>
       <main>
         <header>
-          <div><h1>发现、同步并小批量下载字幕。</h1><p class="subtitle">频道视频将先写入本地 CSV；每轮仅处理你指定数量的待办任务。</p></div>
+          <div><h1>打开已有频道，继续处理字幕。</h1><p class="subtitle">应用会自动读取本地频道文件夹；选择后即可查看队列、打开已下载字幕，或继续同步与下载。</p></div>
           <div id="runState" class="run-state">READY</div>
         </header>
         <section class="workspace" aria-label="Channel controls">
@@ -123,6 +143,10 @@
             <div class="storage"><h2>运行策略</h2><p>“同步”只查看每个频道页最新 50 条内容；“下载”只领取本轮指定数目的 pending 任务。</p></div>
           </section>
         </section>
+        <section aria-label="Downloaded captions">
+          <div class="downloads-header"><h2>已下载字幕</h2><span id="downloadsMeta">选择频道后显示</span></div>
+          <div id="downloadsList" class="downloads-list"><p class="downloads-empty">尚未选择已保存频道。</p></div>
+        </section>
         <section aria-label="Live task logs">
           <div class="log-header"><h2>实时运行日志</h2><span id="logMeta">尚未开始</span></div>
           <pre id="logs"><span class="empty">任务日志会在这里实时出现。</span></pre>
@@ -133,6 +157,7 @@
       const byId = (id) => document.getElementById(id);
       let activeRunId = null;
       let pollTimer = null;
+      let selectedFolder = null;
 
       function payload(action) {
         return { action, channel_url: byId('channelUrl').value.trim(), languages: byId('languages').value.trim(), limit: byId('limit').value, workers: byId('workers').value, request_delay: byId('requestDelay').value, verbose: byId('verbose').checked, retry_failed: byId('retryFailed').checked };
@@ -148,6 +173,35 @@
         byId('completeCount').textContent = summary.counts.complete;
         byId('failedCount').textContent = summary.counts.failed;
       }
+      function clearDownloads(message) {
+        byId('downloadsList').replaceChildren();
+        const empty = document.createElement('p');
+        empty.className = 'downloads-empty';
+        empty.textContent = message;
+        byId('downloadsList').append(empty);
+        byId('downloadsMeta').textContent = '';
+      }
+      function paintDownloads(downloads) {
+        byId('downloadsList').replaceChildren();
+        byId('downloadsMeta').textContent = `${downloads.length} 个已下载视频`;
+        if (!downloads.length) { clearDownloads('这个频道还没有可打开的字幕文件。'); return; }
+        downloads.forEach((download) => {
+          const row = document.createElement('article');
+          row.className = 'download-row';
+          const detail = document.createElement('div');
+          const title = document.createElement('a');
+          title.className = 'download-title'; title.href = download.video_url; title.target = '_blank'; title.rel = 'noopener'; title.textContent = download.title;
+          const id = document.createElement('div'); id.className = 'download-id'; id.textContent = download.video_id;
+          detail.append(title, id);
+          const links = document.createElement('div'); links.className = 'caption-links';
+          download.tracks.forEach((track) => {
+            const link = document.createElement('a');
+            link.className = 'caption-file'; link.href = track.url; link.target = '_blank'; link.rel = 'noopener'; link.textContent = `${track.track_type} · ${track.name}`;
+            links.append(link);
+          });
+          row.append(detail, links); byId('downloadsList').append(row);
+        });
+      }
       async function refreshSummary() {
         const url = byId('channelUrl').value.trim();
         if (!url) return;
@@ -156,13 +210,43 @@
         if (response.ok) { paintSummary(data); setNotice('任务清单与字幕会保存在左侧显示的位置。'); }
         else setNotice(data.error, true);
       }
+      async function loadDownloads() {
+        if (!selectedFolder) { clearDownloads('尚未选择已保存频道。'); return; }
+        const response = await fetch(`/api/saved-channels/${encodeURIComponent(selectedFolder)}/downloads`);
+        const data = await response.json();
+        if (response.ok) paintDownloads(data.downloads);
+        else clearDownloads(data.error);
+      }
+      async function selectSavedChannel(folder) {
+        if (!folder) return;
+        const response = await fetch(`/api/saved-channels/${encodeURIComponent(folder)}`);
+        const data = await response.json();
+        if (!response.ok) { setNotice(data.error, true); return; }
+        selectedFolder = folder;
+        byId('channelUrl').value = data.channel_url;
+        byId('savedChannels').value = folder;
+        paintSummary(data); setNotice('已恢复这个频道的本地任务与文件位置。'); loadDownloads();
+      }
+      async function refreshSavedChannels(preselect = true) {
+        const response = await fetch('/api/saved-channels');
+        const data = await response.json();
+        const selector = byId('savedChannels'); selector.replaceChildren();
+        if (!response.ok || !data.channels.length) {
+          const option = document.createElement('option'); option.value = ''; option.textContent = '还没有已保存频道'; selector.append(option); clearDownloads('还没有已下载的字幕。'); return;
+        }
+        data.channels.forEach((channel) => {
+          const option = document.createElement('option'); option.value = channel.folder_name; option.textContent = `${channel.label} · ${channel.total} videos`; selector.append(option);
+        });
+        const wanted = data.channels.some((channel) => channel.folder_name === selectedFolder) ? selectedFolder : data.channels[0].folder_name;
+        if (preselect || !selectedFolder) selectSavedChannel(wanted);
+      }
       function paintRun(run) {
         byId('logs').textContent = run.logs.join('\n') || '等待进程输出…';
         byId('logs').scrollTop = byId('logs').scrollHeight;
         byId('logMeta').textContent = run.running ? `运行中 · ${run.started_at}` : `已结束 · exit ${run.return_code}`;
         byId('runState').textContent = run.running ? 'RUNNING' : run.return_code === 0 ? 'COMPLETE' : 'FAILED';
         byId('lastLogPath').textContent = run.log_path;
-        if (!run.running) { clearInterval(pollTimer); pollTimer = null; setButtons(false); refreshSummary(); }
+        if (!run.running) { clearInterval(pollTimer); pollTimer = null; setButtons(false); refreshSummary(); refreshSavedChannels(false); }
       }
       async function pollRun() {
         if (!activeRunId) return;
@@ -180,8 +264,11 @@
       byId('discoverBtn').addEventListener('click', () => start('discover'));
       byId('syncBtn').addEventListener('click', () => start('sync'));
       byId('downloadBtn').addEventListener('click', () => start('download'));
-      byId('channelUrl').addEventListener('change', refreshSummary);
+      byId('channelUrl').addEventListener('change', () => { selectedFolder = null; clearDownloads('输入新的频道地址后，需要先发现或同步内容。'); refreshSummary(); });
       byId('channelUrl').addEventListener('blur', refreshSummary);
+      byId('savedChannels').addEventListener('change', (event) => selectSavedChannel(event.target.value));
+      byId('refreshChannelsBtn').addEventListener('click', () => refreshSavedChannels(false));
+      refreshSavedChannels();
     </script>
   </body>
 </html>
