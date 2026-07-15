@@ -45,7 +45,8 @@
       .field { display: grid; gap: 8px; }
       input { width: 100%; padding: 14px 0 12px; border: 0; border-bottom: 1px solid var(--ink); background: transparent; color: var(--ink); font: 16px var(--sans); outline: none; transition: border-color .18s ease; }
       input:focus { border-color: var(--accent); }
-      .controls { display: grid; grid-template-columns: 1.2fr .55fr .55fr .65fr; gap: 17px; }
+      .controls { display: grid; grid-template-columns: 1.2fr .55fr .55fr .65fr; gap: 17px; align-items: start; }
+      .control-help { margin: -12px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
       .inline { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; }
       .inline input { width: 15px; height: 15px; padding: 0; accent-color: var(--accent); }
       .actions { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 6px; }
@@ -53,6 +54,8 @@
       button:hover:not(:disabled) { transform: translateY(-1px); background: var(--ink); color: var(--paper); }
       button.primary { background: var(--accent); border-color: var(--accent); color: white; }
       button.primary:hover:not(:disabled) { background: var(--accent-dark); border-color: var(--accent-dark); }
+      button.all-action { border-color: var(--accent); color: var(--accent-dark); }
+      button.all-action:hover:not(:disabled) { background: var(--accent); color: white; }
       button:disabled { opacity: .45; cursor: not-allowed; }
       .queue { border-left: 1px solid var(--line); padding-left: 28px; }
       h2 { margin: 0 0 18px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
@@ -119,16 +122,18 @@
           <div class="form-section">
             <div class="field"><label for="channelUrl">YouTube 频道地址</label><input id="channelUrl" type="url" placeholder="https://www.youtube.com/@频道名" autocomplete="url"></div>
             <div class="controls">
-              <div class="field"><label for="languages">字幕语言</label><input id="languages" value="en" aria-describedby="languageHelp"><span id="languageHelp" class="notice">默认 en；all 会大幅增加请求数</span></div>
+              <div class="field"><label for="languages">字幕语言</label><input id="languages" value="en" aria-describedby="languageHelp"></div>
               <div class="field"><label for="limit">本轮视频数</label><input id="limit" type="number" min="1" max="100" value="1"></div>
               <div class="field"><label for="workers">并发 Worker</label><input id="workers" type="number" min="1" max="10" value="1"></div>
               <div class="field"><label for="requestDelay">请求间隔（秒）</label><input id="requestDelay" type="number" min="0" max="60" step="0.5" value="2"></div>
             </div>
+            <p id="languageHelp" class="control-help">默认 <code>en</code>；<code>all</code> 会大幅增加请求数。</p>
             <div class="toggles"><label class="inline"><input id="verbose" type="checkbox" checked>显示 yt-dlp 的详细日志</label><label class="inline"><input id="retryFailed" type="checkbox">重试之前失败的任务</label></div>
             <div class="actions">
               <button id="discoverBtn" type="button">首次发现全部视频</button>
               <button id="syncBtn" type="button">同步近期新视频</button>
               <button id="downloadBtn" class="primary" type="button">下载这一批字幕</button>
+              <button id="downloadAllBtn" class="all-action" type="button">下载全部待处理字幕</button>
             </div>
             <p id="notice" class="notice">输入频道地址后，系统会显示对应的本地保存路径。</p>
           </div>
@@ -163,7 +168,7 @@
         return { action, channel_url: byId('channelUrl').value.trim(), languages: byId('languages').value.trim(), limit: byId('limit').value, workers: byId('workers').value, request_delay: byId('requestDelay').value, verbose: byId('verbose').checked, retry_failed: byId('retryFailed').checked };
       }
       function setNotice(message, error = false) { byId('notice').textContent = message; byId('notice').className = `notice${error ? ' error' : ''}`; }
-      function setButtons(disabled) { ['discoverBtn','syncBtn','downloadBtn'].forEach((id) => { byId(id).disabled = disabled; }); }
+      function setButtons(disabled) { ['discoverBtn','syncBtn','downloadBtn','downloadAllBtn'].forEach((id) => { byId(id).disabled = disabled; }); }
       function paintSummary(summary) {
         byId('manifestPath').textContent = summary.manifest_path;
         byId('captionsPath').textContent = summary.captions_path;
@@ -264,6 +269,7 @@
       byId('discoverBtn').addEventListener('click', () => start('discover'));
       byId('syncBtn').addEventListener('click', () => start('sync'));
       byId('downloadBtn').addEventListener('click', () => start('download'));
+      byId('downloadAllBtn').addEventListener('click', () => start('download_all'));
       byId('channelUrl').addEventListener('change', () => { selectedFolder = null; clearDownloads('输入新的频道地址后，需要先发现或同步内容。'); refreshSummary(); });
       byId('channelUrl').addEventListener('blur', refreshSummary);
       byId('savedChannels').addEventListener('change', (event) => selectSavedChannel(event.target.value));

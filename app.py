@@ -63,18 +63,31 @@ def bounded_float(value: Any, name: str, minimum: float, maximum: float, default
 def build_command(payload: dict[str, Any]) -> tuple[list[str], Path, Path]:
     """Turn a bounded UI request into a safe argv list (never a shell string)."""
     action = str(payload.get("action") or "")
-    if action not in {"discover", "sync", "download"}:
-        raise ValueError("Choose discover, sync, or download.")
+    if action not in {"discover", "sync", "download", "download_all"}:
+        raise ValueError("Choose discover, sync, download, or download_all.")
     channel_url = str(payload.get("channel_url") or "")
     canonical = yt_captions.normalize_channel_url(channel_url)
     manifest = yt_captions.manifest_path(canonical, OUTPUT_ROOT)
-    command = [sys.executable, str(ROOT / "yt_captions.py"), action, canonical, "--output-root", str(OUTPUT_ROOT)]
+    cli_action = "download" if action == "download_all" else action
+    command = [sys.executable, str(ROOT / "yt_captions.py"), cli_action, canonical, "--output-root", str(OUTPUT_ROOT)]
     if payload.get("verbose"):
         command.append("--verbose")
     if action == "sync":
         command += ["--sync-lookback", str(bounded_int(payload.get("sync_lookback"), "Sync lookback", 1, 500, 50))]
-    if action == "download":
-        command += ["--limit", str(bounded_int(payload.get("limit"), "Batch size", 1, 100, 1))]
+    if cli_action == "download":
+        if action == "download_all":
+            if not manifest.exists():
+                raise ValueError("No saved queue for this channel. Run discover first.")
+            retry_failed = bool(payload.get("retry_failed"))
+            eligible_statuses = {yt_captions.PENDING, yt_captions.PROCESSING}
+            if retry_failed:
+                eligible_statuses.add(yt_captions.FAILED)
+            all_limit = sum(1 for row in yt_captions.load_manifest(manifest) if row["status"] in eligible_statuses)
+            if not all_limit:
+                raise ValueError("No pending subtitle jobs for this channel.")
+            command += ["--limit", str(all_limit)]
+        else:
+            command += ["--limit", str(bounded_int(payload.get("limit"), "Batch size", 1, 100, 1))]
         command += ["--workers", str(bounded_int(payload.get("workers"), "Workers", 1, 10, 1))]
         languages = str(payload.get("languages") or "en").strip()
         if not languages:

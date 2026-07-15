@@ -31,6 +31,24 @@ class WebAppTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             app.build_command({"action": "download", "channel_url": "https://www.youtube.com/@example", "workers": 99})
 
+    def test_download_all_uses_the_pending_queue_size(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            channel_url = "https://www.youtube.com/@example"
+            manifest = app.yt_captions.manifest_path(channel_url, root)
+            rows = [
+                app.yt_captions.empty_row("pending", "https://example.test/p", "Pending", "", "videos"),
+                app.yt_captions.empty_row("processing", "https://example.test/r", "Processing", "", "videos"),
+                app.yt_captions.empty_row("failed", "https://example.test/f", "Failed", "", "videos"),
+            ]
+            rows[1]["status"] = app.yt_captions.PROCESSING
+            rows[2]["status"] = app.yt_captions.FAILED
+            app.yt_captions.write_manifest(manifest, rows)
+            with patch.object(app, "OUTPUT_ROOT", root):
+                command, _, _ = app.build_command({"action": "download_all", "channel_url": channel_url, "retry_failed": True})
+        self.assertIn("download", command)
+        self.assertIn("3", command)
+
     def test_saved_channels_support_legacy_folders_without_channel_metadata(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
