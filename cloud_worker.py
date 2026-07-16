@@ -38,6 +38,8 @@ class SupabaseApi:
             "apikey": service_role_key,
             "Authorization": f"Bearer {service_role_key}",
             "Content-Type": "application/json",
+            "Accept-Profile": "youtube_caption",
+            "Content-Profile": "youtube_caption",
         }
 
     def request(
@@ -78,7 +80,7 @@ class SupabaseApi:
 
     def upload_vtt(self, path: str, content: bytes) -> None:
         request = Request(
-            f"{self.url}/storage/v1/object/captions/{path}",
+            f"{self.url}/storage/v1/object/youtube-caption/{path}",
             data=content,
             method="POST",
             headers={

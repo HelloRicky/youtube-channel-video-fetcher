@@ -5,7 +5,7 @@ import './styles.css'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null
+const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey, { db: { schema: 'youtube_caption' } }) : null
 
 const defaults = { languages: 'en', limit: 3, request_delay: 2, retry_failed: false }
 
@@ -59,7 +59,7 @@ function App() {
     setVideos(videosResult.data)
     setJobs(jobsResult.data)
     const signedTracks = await Promise.all(tracksResult.data.map(async (track) => {
-      const { data } = await supabase.storage.from('captions').createSignedUrl(track.storage_path, 60 * 60)
+      const { data } = await supabase.storage.from('youtube-caption').createSignedUrl(track.storage_path, 60 * 60)
       return { ...track, signedUrl: data?.signedUrl ?? '' }
     }))
     setTracks(signedTracks)
@@ -91,7 +91,7 @@ function App() {
     setChannelUrl(channel.youtube_url)
     loadChannelData(channel.id).catch((error) => setNotice(error.message))
     const subscription = supabase.channel(`caption-queue-${channel.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public' }, () => loadChannelData(channel.id).catch(() => {}))
+      .on('postgres_changes', { event: '*', schema: 'youtube_caption' }, () => loadChannelData(channel.id).catch(() => {}))
       .subscribe()
     return () => { supabase.removeChannel(subscription) }
   }, [channel, loadChannelData])

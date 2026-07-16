@@ -2,20 +2,22 @@
 
 这套部署将界面托管在 Netlify、任务和 VTT 字幕保存在 Supabase、下载工作交给 GitHub Actions。它是一个小批量的个人/内部工具方案；不要把 GitHub Actions 当成无限吞吐量或实时 Worker。
 
-## 1. 创建 Supabase 项目
+## 1. 配置共享 Supabase 项目
 
-1. 在 Supabase 创建一个项目，并在 **Authentication → Providers** 启用 Email（Magic Link）。
+此服务使用项目内隔离的 PostgreSQL schema：界面名称 **YouTube Caption**，SQL identifier 为 `youtube_caption`。不得将这些对象建在 `public`，也不得读取或修改同项目其他产品的数据。
+
+1. 在目标 Supabase 项目启用 **Email（Magic Link）**。
 2. 将网站的 Netlify URL 加入 Authentication 的 Site URL 和 Redirect URLs。
-3. 安装 Supabase CLI 后，在仓库根目录执行：
+3. 在 **Project Settings → API** 的 Exposed schemas 中保留现有 schema，并额外加入 `youtube_caption`；不要使用 `supabase config push` 覆盖共享项目的完整 Auth/API 配置。
+4. 安装 Supabase CLI 后，在仓库根目录执行：
 
    ```bash
    supabase link --project-ref YOUR_PROJECT_REF
    supabase db push
    ```
 
-   这会应用 `supabase/migrations/20260716000000_caption_queue.sql`，创建私有 `captions` bucket、表、RLS policies、任务创建 RPC 和原子任务认领 RPC。
-
-4. 从 **Project Settings → API** 复制 Project URL 与 publishable key。不要把 `service_role` key 放入浏览器或 `.env`。
+   这会应用 `supabase/migrations/20260716000000_caption_queue.sql`，仅创建 `youtube_caption` 下的表、函数、RLS policies 和 RPC；同时创建私有 `youtube-caption` bucket。
+5. 从 **Project Settings → API** 复制 Project URL 与 publishable key。不要把 `service_role` key 放入浏览器或 `.env`。
 
 ## 2. 配置 GitHub Actions Worker
 

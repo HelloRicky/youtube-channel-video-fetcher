@@ -16,7 +16,11 @@ export default async (request) => {
 
   // Confirm ownership with the user's JWT before spending a GitHub runner.
   const jobResponse = await fetch(`${process.env.SUPABASE_URL}/rest/v1/jobs?select=id&id=eq.${encodeURIComponent(jobId)}&user_id=eq.${encodeURIComponent(user.id)}`, {
-    headers: { apikey: process.env.SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` },
+    headers: {
+      apikey: process.env.SUPABASE_PUBLISHABLE_KEY,
+      Authorization: `Bearer ${token}`,
+      'Accept-Profile': 'youtube_caption',
+    },
   })
   const jobs = await jobResponse.json()
   if (!jobResponse.ok || !jobs.length) return Response.json({ error: 'Job not found.' }, { status: 404 })
