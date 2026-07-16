@@ -134,7 +134,7 @@ create or replace function youtube_caption.enqueue_caption_job(
   p_kind text,
   p_settings jsonb default '{}'::jsonb
 ) returns uuid
-language plpgsql security definer set search_path = youtube_caption, public as $$
+language plpgsql security definer set search_path = youtube_caption, pg_temp as $$
 declare
   new_job_id uuid;
   requested_limit integer;
@@ -168,7 +168,7 @@ $$;
 -- video. Only the service-role Worker invokes this function.
 create or replace function youtube_caption.claim_job_items(p_job_id uuid, p_limit integer)
 returns table (job_item_id uuid, video_id uuid, youtube_video_id text, youtube_url text, title text)
-language plpgsql security definer set search_path = youtube_caption, public as $$
+language plpgsql security definer set search_path = youtube_caption, pg_temp as $$
 begin
   -- A cancelled Actions run can leave a claimed row behind. The next run can
   -- safely retry it after the 45-minute Worker timeout window.

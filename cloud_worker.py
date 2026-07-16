@@ -38,8 +38,6 @@ class SupabaseApi:
             "apikey": service_role_key,
             "Authorization": f"Bearer {service_role_key}",
             "Content-Type": "application/json",
-            "Accept-Profile": "youtube_caption",
-            "Content-Profile": "youtube_caption",
         }
 
     def request(
@@ -50,7 +48,8 @@ class SupabaseApi:
         headers: dict[str, str] | None = None,
     ) -> Any:
         body = json.dumps(payload).encode("utf-8") if payload is not None else None
-        request_headers = self.headers | (headers or {})
+        profile_headers = {"Accept-Profile": "youtube_caption"} if method in {"GET", "HEAD"} else {"Content-Profile": "youtube_caption"}
+        request_headers = self.headers | profile_headers | (headers or {})
         request = Request(f"{self.url}{path}", data=body, headers=request_headers, method=method)
         try:
             with urlopen(request, timeout=60) as response:
