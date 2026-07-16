@@ -1,0 +1,42 @@
+name: Caption worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: Supabase job UUID to process
+        required: true
+        type: string
+  schedule:
+    # A non-zero minute reduces contention with common top-of-hour schedules.
+    - cron: '17,47 * * * *'
+
+concurrency:
+  group: caption-worker
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install caption worker dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+      - name: Process requested or next queued job
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          JOB_ID: ${{ inputs.job_id }}
+        run: |
+          if [ -n "$JOB_ID" ]; then
+            python cloud_worker.py --job-id "$JOB_ID"
+          else
+            python cloud_worker.py --next-job
+          fi

@@ -104,3 +104,16 @@ Each UI run also persists its combined log under `data/runs/<run-id>.log`. Start
 - Keep the worker count low (start with 1–3) and run small batches. YouTube may rate-limit automated requests.
 - Public availability does not guarantee that captions exist. Private, deleted, member-only, age-restricted, or region-restricted content may be inaccessible.
 - Use this only for content you own or are authorized to process, and comply with YouTube's terms and the relevant copyright rules.
+
+## Cloud deployment (Phase 1)
+
+The repository now also includes a cloud-first implementation: React/Vite on Netlify, Supabase for authenticated data and private VTT storage, and GitHub Actions as a bounded Python/yt-dlp worker. The local CSV app remains available and is not replaced by this migration.
+
+Follow [the cloud deployment guide](docs/cloud-deployment.md) to create the Supabase project, add the required GitHub and Netlify secrets, and deploy. The frontend is built with:
+
+```bash
+npm install
+npm run build
+```
+
+The cloud Worker uses one GitHub Actions concurrency group and small jobs by default. It is suitable for the initial personal/internal service, while a persistent container Worker is the intended next step once throughput or reliability requirements grow.

@@ -6,92 +6,108 @@
     <title>Caption Queue</title>
     <style>
       :root {
-        --ink: #16201d;
+        --ink: #17201d;
         --muted: #69736f;
-        --paper: #f5f4ed;
-        --panel: #ecece4;
-        --line: #d7d8cf;
-        --accent: #ce5c31;
-        --accent-dark: #9f3e1c;
+        --paper: #f7f6f0;
+        --paper-deep: #f0efe8;
+        --line: #d8d8cf;
+        --accent: #cf5d31;
+        --accent-dark: #9e3c1c;
         --green: #39715d;
         --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
         --sans: "Avenir Next", Avenir, "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
       }
       * { box-sizing: border-box; }
       body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); }
-      .app { min-height: 100vh; display: grid; grid-template-columns: minmax(235px, 0.78fr) minmax(0, 2.4fr); }
-      aside { padding: 32px 28px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 38px; }
-      .brand { letter-spacing: -.05em; font-size: 29px; line-height: .95; font-weight: 700; }
-      .brand span { color: var(--accent); display: block; }
-      .server { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
-      .dot { width: 8px; height: 8px; background: var(--green); border-radius: 100%; box-shadow: 0 0 0 4px #dce6df; }
-      .side-label, label { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
-      .paths { display: grid; gap: 18px; }
-      .saved-channels { display: grid; gap: 9px; }
+      button, input, select { font: inherit; }
+      .app { min-height: 100vh; display: grid; grid-template-columns: 250px minmax(0, 1fr); }
+      aside { padding: 29px 22px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 38px; background: var(--paper-deep); }
+      .brand { font-size: 26px; font-weight: 750; letter-spacing: -.07em; line-height: .85; }
+      .brand span { display: block; color: var(--accent); }
+      .local-status { display: flex; align-items: center; gap: 8px; margin-top: 13px; color: var(--muted); font-size: 12px; }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px #dbe5de; }
+      .side-label, label, .eyebrow { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+      .saved-channels { display: grid; gap: 10px; }
       .channel-picker { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
-      select { min-width: 0; width: 100%; padding: 9px 0; border: 0; border-bottom: 1px solid var(--ink); background: transparent; color: var(--ink); font: 14px var(--sans); outline: none; }
-      select:focus { border-color: var(--accent); }
-      .toggles { display: flex; flex-wrap: wrap; gap: 16px; }
-      .path-block { display: grid; gap: 6px; }
-      code { font-family: var(--mono); overflow-wrap: anywhere; font-size: 12px; line-height: 1.45; }
-      .hint { margin-top: auto; color: var(--muted); font-size: 13px; line-height: 1.55; }
-      main { padding: 34px clamp(22px, 5vw, 76px) 44px; max-width: 1240px; width: 100%; }
-      header { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; border-bottom: 1px solid var(--line); padding-bottom: 27px; }
-      h1 { font-size: clamp(31px, 4vw, 54px); letter-spacing: -.055em; line-height: .95; margin: 0; max-width: 630px; }
-      .subtitle { color: var(--muted); margin: 14px 0 0; max-width: 600px; line-height: 1.55; }
-      .run-state { font-family: var(--mono); color: var(--muted); font-size: 12px; white-space: nowrap; padding-top: 7px; }
-      .workspace { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(250px, .8fr); gap: 44px; padding-top: 34px; }
-      .form-section { display: grid; gap: 22px; }
-      .field { display: grid; gap: 8px; }
-      input { width: 100%; padding: 14px 0 12px; border: 0; border-bottom: 1px solid var(--ink); background: transparent; color: var(--ink); font: 16px var(--sans); outline: none; transition: border-color .18s ease; }
-      input:focus { border-color: var(--accent); }
-      .controls { display: grid; grid-template-columns: 1.2fr .55fr .55fr .65fr; gap: 17px; align-items: start; }
-      .control-help { margin: -12px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
-      .inline { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; }
-      .inline input { width: 15px; height: 15px; padding: 0; accent-color: var(--accent); }
-      .actions { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 6px; }
-      button { appearance: none; border: 1px solid var(--ink); background: transparent; color: var(--ink); font: 600 14px var(--sans); padding: 11px 15px; cursor: pointer; transition: background .16s ease, color .16s ease, transform .16s ease; }
+      select { width: 100%; min-width: 0; padding: 9px 0; border: 0; border-bottom: 1px solid var(--ink); background: transparent; color: var(--ink); outline: none; }
+      select:focus, input:focus { border-color: var(--accent); }
+      .quiet-button { padding: 8px 9px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+      .quiet-button:hover { color: var(--ink); border-color: var(--ink); }
+      .side-hint { margin: auto 0 0; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.55; }
+      main { width: min(1060px, 100%); padding: 42px clamp(26px, 6vw, 82px) 64px; }
+      .topbar { display: flex; justify-content: space-between; gap: 24px; align-items: center; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+      .topbar h1 { margin: 0; font-size: clamp(30px, 4vw, 46px); line-height: .95; letter-spacing: -.065em; }
+      .run-state { color: var(--muted); font: 11px var(--mono); letter-spacing: .06em; }
+      .channel-overview { padding: 29px 0 28px; border-bottom: 1px solid var(--line); }
+      .channel-heading { display: flex; justify-content: space-between; align-items: end; gap: 20px; }
+      .channel-heading h2 { margin: 6px 0 0; font-size: clamp(21px, 2.5vw, 29px); letter-spacing: -.04em; overflow-wrap: anywhere; }
+      .channel-url { margin-top: 20px; width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid var(--ink); background: transparent; color: var(--ink); font-size: 15px; outline: none; }
+      .channel-url::placeholder { color: #939a96; }
+      .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 27px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+      .stat { padding: 14px 0 13px; display: grid; gap: 3px; }
+      .stat + .stat { padding-left: 17px; border-left: 1px solid var(--line); }
+      .stat strong { font: 500 26px var(--mono); letter-spacing: -.09em; }
+      .stat span { color: var(--muted); font-size: 11px; }
+      .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 23px; }
+      button { appearance: none; padding: 10px 14px; border: 1px solid var(--ink); background: transparent; color: var(--ink); font-weight: 650; cursor: pointer; transition: background .16s ease, border-color .16s ease, color .16s ease, transform .16s ease; }
       button:hover:not(:disabled) { transform: translateY(-1px); background: var(--ink); color: var(--paper); }
-      button.primary { background: var(--accent); border-color: var(--accent); color: white; }
+      button.primary { background: var(--accent); color: white; border-color: var(--accent); }
       button.primary:hover:not(:disabled) { background: var(--accent-dark); border-color: var(--accent-dark); }
-      button.all-action { border-color: var(--accent); color: var(--accent-dark); }
-      button.all-action:hover:not(:disabled) { background: var(--accent); color: white; }
       button:disabled { opacity: .45; cursor: not-allowed; }
-      .queue { border-left: 1px solid var(--line); padding-left: 28px; }
-      h2 { margin: 0 0 18px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
-      .counts { display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid var(--line); }
-      .count { padding: 15px 0; border-bottom: 1px solid var(--line); display: grid; gap: 3px; }
-      .count:nth-child(odd) { border-right: 1px solid var(--line); padding-right: 13px; }
-      .count:nth-child(even) { padding-left: 13px; }
-      .count strong { font: 500 27px var(--mono); letter-spacing: -.08em; }
-      .count span { color: var(--muted); font: 11px var(--mono); }
-      .storage { margin-top: 26px; display: grid; gap: 13px; }
-      .storage p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
-      .downloads-header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-top: 38px; padding: 12px 0; border-top: 1px solid var(--line); }
-      .downloads-header h2 { margin: 0; }
-      .downloads-header span { color: var(--muted); font-size: 12px; }
-      .downloads-list { border-top: 1px solid var(--line); }
-      .download-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; padding: 15px 0; border-bottom: 1px solid var(--line); align-items: center; }
-      .download-title { color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; }
-      .download-title:hover { color: var(--accent-dark); }
+      .notice { min-height: 20px; margin: 13px 0 0; color: var(--muted); font-size: 13px; }
+      .notice.error { color: var(--accent-dark); }
+      .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; padding: 29px 0 12px; border-bottom: 1px solid var(--line); }
+      h3 { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+      .section-meta { color: var(--muted); font-size: 12px; }
+      .downloads-list { border-bottom: 1px solid var(--line); }
+      .download-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--line); transition: padding .16s ease, background .16s ease; }
+      .download-row:last-child { border-bottom: 0; }
+      .download-row:hover { background: #f1f0e9; padding-inline: 8px; }
+      .download-title { color: var(--ink); font-size: 14px; font-weight: 650; text-decoration: none; }
+      .download-title:hover, .caption-file:hover { color: var(--accent-dark); }
       .download-id { margin-top: 4px; color: var(--muted); font: 11px var(--mono); }
-      .caption-links { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 7px; }
+      .caption-links { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
       .caption-file { color: var(--ink); border-bottom: 1px solid var(--accent); text-decoration: none; font: 12px var(--mono); }
-      .caption-file:hover { color: var(--accent-dark); }
-      .downloads-empty { padding: 17px 0; color: var(--muted); font-size: 13px; }
-      .log-header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-top: 44px; padding: 12px 0; border-top: 1px solid var(--ink); }
-      .log-header h2 { margin: 0; }
-      .log-header span { color: var(--muted); font-size: 12px; }
-      pre { height: min(43vh, 410px); overflow: auto; margin: 0; padding: 17px; background: #192420; color: #e9eee8; font: 12px/1.6 var(--mono); white-space: pre-wrap; }
+      .downloads-empty { margin: 0; padding: 19px 0; color: var(--muted); font-size: 13px; }
+      .advanced { margin-top: 27px; border-top: 1px solid var(--line); }
+      details { border-bottom: 1px solid var(--line); }
+      summary { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; cursor: pointer; list-style: none; font-size: 13px; font-weight: 650; }
+      summary::-webkit-details-marker { display: none; }
+      summary::after { content: "+"; color: var(--muted); font: 19px var(--mono); font-weight: 400; }
+      details[open] summary::after { content: "−"; }
+      .advanced-body { padding: 4px 0 22px; }
+      .control-grid { display: grid; grid-template-columns: 1.3fr repeat(3, .65fr); gap: 16px; }
+      .field { display: grid; gap: 8px; }
+      .field input { width: 100%; padding: 9px 0; border: 0; border-bottom: 1px solid var(--ink); background: transparent; color: var(--ink); outline: none; }
+      .advanced-help { margin: 13px 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+      .toggles { display: flex; flex-wrap: wrap; gap: 17px; }
+      .inline { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+      .inline input { width: 15px; height: 15px; accent-color: var(--accent); }
+      .advanced-action { margin-top: 17px; }
+      .path-grid { display: grid; gap: 13px; padding-bottom: 4px; }
+      .path-block { display: grid; gap: 4px; }
+      code { color: var(--muted); font: 11px/1.5 var(--mono); overflow-wrap: anywhere; }
+      pre { height: min(43vh, 390px); overflow: auto; margin: 0; padding: 15px; background: #19231f; color: #e9eee8; font: 12px/1.6 var(--mono); white-space: pre-wrap; }
       .empty { color: #a9b7af; }
-      .notice { min-height: 20px; margin: 0; color: var(--muted); font-size: 13px; }
-      .notice.error { color: #9f3e1c; }
-      .app, .workspace, .log-header { animation: enter .45s ease both; }
-      .workspace { animation-delay: .08s; }
-      .log-header { animation-delay: .14s; }
-      @keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-      @media (max-width: 780px) { .app { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); padding: 22px; gap: 20px; } .paths { grid-template-columns: 1fr 1fr; } .hint { margin-top: 0; } main { padding: 27px 22px; } .workspace { grid-template-columns: 1fr; gap: 33px; } .queue { border-left: 0; border-top: 1px solid var(--line); padding: 25px 0 0; } }
-      @media (max-width: 480px) { .controls, .paths { grid-template-columns: 1fr; } header { display: block; } .run-state { margin-top: 14px; } .download-row { grid-template-columns: 1fr; gap: 9px; } .caption-links { justify-content: flex-start; } }
+      .topbar, .channel-overview, .downloads { animation: enter .38s ease both; }
+      .channel-overview { animation-delay: .05s; }
+      .downloads { animation-delay: .1s; }
+      @keyframes enter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+      @media (max-width: 760px) {
+        .app { min-height: 0; grid-template-columns: 1fr; grid-template-rows: auto auto; }
+        aside { padding: 22px; border-right: 0; border-bottom: 1px solid var(--line); gap: 22px; }
+        .side-hint { margin-top: 0; }
+        main { padding: 29px 22px 42px; }
+        .control-grid { grid-template-columns: repeat(2, 1fr); }
+      }
+      @media (max-width: 500px) {
+        .stats { grid-template-columns: repeat(2, 1fr); }
+        .stat:nth-child(3) { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+        .stat:nth-child(4) { border-top: 1px solid var(--line); }
+        .download-row { grid-template-columns: 1fr; gap: 8px; }
+        .caption-links { justify-content: flex-start; }
+        .control-grid { grid-template-columns: 1fr; }
+      }
       @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
     </style>
   </head>
@@ -100,61 +116,80 @@
       <aside>
         <div>
           <div class="brand">Caption<span>Queue</span></div>
-          <div class="server"><i class="dot"></i>仅在此 Mac 上运行</div>
+          <div class="local-status"><i class="dot"></i>数据仅保存在这台 Mac</div>
         </div>
-        <section class="saved-channels" aria-label="Saved channels">
+        <section class="saved-channels" aria-label="已保存频道">
           <span class="side-label">已保存频道</span>
-          <div class="channel-picker"><select id="savedChannels" aria-label="选择已保存频道"><option>正在读取本地文件夹…</option></select><button id="refreshChannelsBtn" type="button">刷新</button></div>
+          <div class="channel-picker">
+            <select id="savedChannels" aria-label="选择已保存频道"><option>正在读取本地频道…</option></select>
+            <button id="refreshChannelsBtn" class="quiet-button" type="button" aria-label="刷新已保存频道">刷新</button>
+          </div>
         </section>
-        <div class="paths">
-          <div class="path-block"><span class="side-label">任务清单（CSV）</span><code id="manifestPath">输入频道地址后显示</code></div>
-              <div class="path-block"><span class="side-label">字幕目录（VTT）</span><code id="captionsPath">输入频道地址后显示</code></div>
-              <div class="path-block"><span class="side-label">运行日志</span><code id="lastLogPath">输入频道地址后显示</code></div>
-        </div>
-        <p class="hint">选择已有频道即可继续处理，并浏览已下载字幕。新频道仍可直接输入地址；同一时间只运行一个任务，以保证 <code>videos.csv</code> 的状态一致。</p>
+        <p class="side-hint">选择频道后可继续下载；输入新的频道地址，再点击“导入频道”。</p>
       </aside>
       <main>
-        <header>
-          <div><h1>打开已有频道，继续处理字幕。</h1><p class="subtitle">应用会自动读取本地频道文件夹；选择后即可查看队列、打开已下载字幕，或继续同步与下载。</p></div>
-          <div id="runState" class="run-state">READY</div>
-        </header>
-        <section class="workspace" aria-label="Channel controls">
-          <div class="form-section">
-            <div class="field"><label for="channelUrl">YouTube 频道地址</label><input id="channelUrl" type="url" placeholder="https://www.youtube.com/@频道名" autocomplete="url"></div>
-            <div class="controls">
-              <div class="field"><label for="languages">字幕语言</label><input id="languages" value="en" aria-describedby="languageHelp"></div>
-              <div class="field"><label for="limit">本轮视频数</label><input id="limit" type="number" min="1" max="100" value="1"></div>
-              <div class="field"><label for="workers">并发 Worker</label><input id="workers" type="number" min="1" max="10" value="1"></div>
-              <div class="field"><label for="requestDelay">请求间隔（秒）</label><input id="requestDelay" type="number" min="0" max="60" step="0.5" value="2"></div>
+        <div class="topbar">
+          <h1>字幕</h1>
+          <div id="runState" class="run-state" aria-live="polite">READY</div>
+        </div>
+
+        <section class="channel-overview" aria-label="频道概览">
+          <div class="channel-heading">
+            <div>
+              <div class="eyebrow">当前频道</div>
+              <h2 id="channelName">选择一个频道</h2>
             </div>
-            <p id="languageHelp" class="control-help">默认 <code>en</code>；<code>all</code> 会大幅增加请求数。</p>
-            <div class="toggles"><label class="inline"><input id="verbose" type="checkbox" checked>显示 yt-dlp 的详细日志</label><label class="inline"><input id="retryFailed" type="checkbox">重试之前失败的任务</label></div>
-            <div class="actions">
-              <button id="discoverBtn" type="button">首次发现全部视频</button>
-              <button id="syncBtn" type="button">同步近期新视频</button>
-              <button id="downloadBtn" class="primary" type="button">下载这一批字幕</button>
-              <button id="downloadAllBtn" class="all-action" type="button">下载全部待处理字幕</button>
-            </div>
-            <p id="notice" class="notice">输入频道地址后，系统会显示对应的本地保存路径。</p>
           </div>
-          <section class="queue" aria-label="Task status">
-            <h2>队列状态</h2>
-            <div class="counts">
-              <div class="count"><strong id="totalCount">0</strong><span>全部视频</span></div>
-              <div class="count"><strong id="pendingCount">0</strong><span>待处理</span></div>
-              <div class="count"><strong id="completeCount">0</strong><span>已保存字幕</span></div>
-              <div class="count"><strong id="failedCount">0</strong><span>可重试失败</span></div>
-            </div>
-            <div class="storage"><h2>运行策略</h2><p>“同步”只查看每个频道页最新 50 条内容；“下载”只领取本轮指定数目的 pending 任务。</p></div>
-          </section>
+          <input id="channelUrl" class="channel-url" type="url" placeholder="粘贴 YouTube 频道地址以导入新频道" autocomplete="url" aria-label="YouTube 频道地址">
+          <div class="stats" aria-label="队列统计">
+            <div class="stat"><strong id="totalCount">0</strong><span>全部视频</span></div>
+            <div class="stat"><strong id="completeCount">0</strong><span>已下载</span></div>
+            <div class="stat"><strong id="pendingCount">0</strong><span>待下载</span></div>
+            <div class="stat"><strong id="failedCount">0</strong><span>失败</span></div>
+          </div>
+          <div class="actions">
+            <button id="downloadAllBtn" class="primary" type="button">下载缺失字幕</button>
+            <button id="syncBtn" type="button">同步新视频</button>
+            <button id="discoverBtn" type="button">导入频道</button>
+          </div>
+          <p id="notice" class="notice">选择已保存频道，或粘贴频道地址开始导入。</p>
         </section>
-        <section aria-label="Downloaded captions">
-          <div class="downloads-header"><h2>已下载字幕</h2><span id="downloadsMeta">选择频道后显示</span></div>
+
+        <section class="downloads" aria-label="已下载字幕">
+          <div class="section-head"><h3>已下载字幕</h3><span id="downloadsMeta" class="section-meta">选择频道后显示</span></div>
           <div id="downloadsList" class="downloads-list"><p class="downloads-empty">尚未选择已保存频道。</p></div>
         </section>
-        <section aria-label="Live task logs">
-          <div class="log-header"><h2>实时运行日志</h2><span id="logMeta">尚未开始</span></div>
-          <pre id="logs"><span class="empty">任务日志会在这里实时出现。</span></pre>
+
+        <section class="advanced" aria-label="高级选项">
+          <details>
+            <summary>高级设置</summary>
+            <div class="advanced-body">
+              <div class="control-grid">
+                <div class="field"><label for="languages">字幕语言</label><input id="languages" value="en"></div>
+                <div class="field"><label for="limit">单次数量</label><input id="limit" type="number" min="1" max="100" value="1"></div>
+                <div class="field"><label for="workers">并发</label><input id="workers" type="number" min="1" max="10" value="1"></div>
+                <div class="field"><label for="requestDelay">间隔（秒）</label><input id="requestDelay" type="number" min="0" max="60" step="0.5" value="2"></div>
+              </div>
+              <p class="advanced-help">默认下载英文字幕；填入 <code>all</code> 会增加请求量。“下载缺失字幕”会处理全部待下载项目。</p>
+              <div class="toggles">
+                <label class="inline"><input id="retryFailed" type="checkbox">包括失败项目</label>
+                <label class="inline"><input id="verbose" type="checkbox">显示详细日志</label>
+              </div>
+              <div class="advanced-action"><button id="downloadBtn" type="button">只下载本轮数量</button></div>
+            </div>
+          </details>
+          <details>
+            <summary>本地文件位置</summary>
+            <div class="advanced-body path-grid">
+              <div class="path-block"><span class="side-label">任务清单（CSV）</span><code id="manifestPath">选择频道后显示</code></div>
+              <div class="path-block"><span class="side-label">字幕目录（VTT）</span><code id="captionsPath">选择频道后显示</code></div>
+              <div class="path-block"><span class="side-label">运行日志</span><code id="lastLogPath">选择频道后显示</code></div>
+            </div>
+          </details>
+          <details id="logsPanel">
+            <summary>运行日志 <span id="logMeta" class="section-meta">尚未开始</span></summary>
+            <div class="advanced-body"><pre id="logs"><span class="empty">任务日志会在这里实时出现。</span></pre></div>
+          </details>
         </section>
       </main>
     </div>
@@ -163,13 +198,26 @@
       let activeRunId = null;
       let pollTimer = null;
       let selectedFolder = null;
+      let currentSummary = null;
 
       function payload(action) {
         return { action, channel_url: byId('channelUrl').value.trim(), languages: byId('languages').value.trim(), limit: byId('limit').value, workers: byId('workers').value, request_delay: byId('requestDelay').value, verbose: byId('verbose').checked, retry_failed: byId('retryFailed').checked };
       }
-      function setNotice(message, error = false) { byId('notice').textContent = message; byId('notice').className = `notice${error ? ' error' : ''}`; }
-      function setButtons(disabled) { ['discoverBtn','syncBtn','downloadBtn','downloadAllBtn'].forEach((id) => { byId(id).disabled = disabled; }); }
+      function channelLabel(channelUrl, folderName = '') {
+        if (folderName) return folderName.replace(/-[a-f0-9]{8}$/i, '');
+        try { return new URL(channelUrl).pathname.replace(/^\/@/, '@') || channelUrl; }
+        catch { return channelUrl || '选择一个频道'; }
+      }
+      function setNotice(message, error = false) {
+        byId('notice').textContent = message;
+        byId('notice').className = `notice${error ? ' error' : ''}`;
+      }
+      function setButtons(disabled) {
+        ['discoverBtn', 'syncBtn', 'downloadBtn', 'downloadAllBtn'].forEach((id) => { byId(id).disabled = disabled; });
+      }
       function paintSummary(summary) {
+        currentSummary = summary;
+        byId('channelName').textContent = channelLabel(summary.channel_url, summary.folder_name);
         byId('manifestPath').textContent = summary.manifest_path;
         byId('captionsPath').textContent = summary.captions_path;
         byId('lastLogPath').textContent = summary.logs_path;
@@ -188,11 +236,11 @@
       }
       function paintDownloads(downloads) {
         byId('downloadsList').replaceChildren();
-        byId('downloadsMeta').textContent = `${downloads.length} 个已下载视频`;
+        const savedCount = currentSummary?.counts?.complete ?? downloads.length;
+        byId('downloadsMeta').textContent = downloads.length < savedCount ? `显示最近 ${downloads.length} / ${savedCount} 个` : `${savedCount} 个已下载视频`;
         if (!downloads.length) { clearDownloads('这个频道还没有可打开的字幕文件。'); return; }
         downloads.forEach((download) => {
-          const row = document.createElement('article');
-          row.className = 'download-row';
+          const row = document.createElement('article'); row.className = 'download-row';
           const detail = document.createElement('div');
           const title = document.createElement('a');
           title.className = 'download-title'; title.href = download.video_url; title.target = '_blank'; title.rel = 'noopener'; title.textContent = download.title;
@@ -212,7 +260,7 @@
         if (!url) return;
         const response = await fetch(`/api/channel?channel_url=${encodeURIComponent(url)}`);
         const data = await response.json();
-        if (response.ok) { paintSummary(data); setNotice('任务清单与字幕会保存在左侧显示的位置。'); }
+        if (response.ok) { paintSummary(data); setNotice('准备就绪。下载的字幕只保存在本机。'); }
         else setNotice(data.error, true);
       }
       async function loadDownloads() {
@@ -230,7 +278,7 @@
         selectedFolder = folder;
         byId('channelUrl').value = data.channel_url;
         byId('savedChannels').value = folder;
-        paintSummary(data); setNotice('已恢复这个频道的本地任务与文件位置。'); loadDownloads();
+        paintSummary(data); setNotice('已打开这个频道。'); loadDownloads();
       }
       async function refreshSavedChannels(preselect = true) {
         const response = await fetch('/api/saved-channels');
@@ -240,7 +288,7 @@
           const option = document.createElement('option'); option.value = ''; option.textContent = '还没有已保存频道'; selector.append(option); clearDownloads('还没有已下载的字幕。'); return;
         }
         data.channels.forEach((channel) => {
-          const option = document.createElement('option'); option.value = channel.folder_name; option.textContent = `${channel.label} · ${channel.total} videos`; selector.append(option);
+          const option = document.createElement('option'); option.value = channel.folder_name; option.textContent = `${channel.label} · ${channel.total} 个视频`; selector.append(option);
         });
         const wanted = data.channels.some((channel) => channel.folder_name === selectedFolder) ? selectedFolder : data.channels[0].folder_name;
         if (preselect || !selectedFolder) selectSavedChannel(wanted);
@@ -251,6 +299,7 @@
         byId('logMeta').textContent = run.running ? `运行中 · ${run.started_at}` : `已结束 · exit ${run.return_code}`;
         byId('runState').textContent = run.running ? 'RUNNING' : run.return_code === 0 ? 'COMPLETE' : 'FAILED';
         byId('lastLogPath').textContent = run.log_path;
+        if (run.running) byId('logsPanel').open = true;
         if (!run.running) { clearInterval(pollTimer); pollTimer = null; setButtons(false); refreshSummary(); refreshSavedChannels(false); }
       }
       async function pollRun() {
@@ -270,7 +319,9 @@
       byId('syncBtn').addEventListener('click', () => start('sync'));
       byId('downloadBtn').addEventListener('click', () => start('download'));
       byId('downloadAllBtn').addEventListener('click', () => start('download_all'));
-      byId('channelUrl').addEventListener('change', () => { selectedFolder = null; clearDownloads('输入新的频道地址后，需要先发现或同步内容。'); refreshSummary(); });
+      byId('channelUrl').addEventListener('change', () => {
+        selectedFolder = null; currentSummary = null; clearDownloads('输入新的频道地址后，请先导入频道。'); refreshSummary();
+      });
       byId('channelUrl').addEventListener('blur', refreshSummary);
       byId('savedChannels').addEventListener('change', (event) => selectSavedChannel(event.target.value));
       byId('refreshChannelsBtn').addEventListener('click', () => refreshSavedChannels(false));
