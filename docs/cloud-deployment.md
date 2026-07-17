@@ -28,10 +28,7 @@
 | `SUPABASE_URL` | Supabase Project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service-role key |
 
-`.github/workflows/caption-worker.yml` 有两种启动方式：
-
-- Netlify 收到用户操作后，用 `workflow_dispatch` 传入一个明确的 `job_id`；
-- 每小时的第 17、47 分钟扫描最早的 queued job，作为手动触发失败时的补偿。
+`.github/workflows/caption-worker.yml` 仅在 Netlify 收到用户操作后，通过 `workflow_dispatch` 传入一个明确的 `job_id` 启动。它不会定时运行，以避免无任务时的重复通知与不必要的 Actions 消耗。
 
 Worker 全仓库只有一个 concurrency group，会在数据库中原子认领任务项；中断超过 45 分钟的项目可被安全重试。默认单个 GitHub job 限制为 30 分钟，所以建议每次下载 1–3 个视频，最多 100 个。
 
@@ -67,5 +64,5 @@ npm run dev
 
 - VTT 保存在私有 Storage bucket，路径以 user ID 开头，并由 Storage RLS policy 保护。
 - 前端仅可读取本人 `channels`、`videos`、`jobs`、`caption_tracks` 和 `job_logs`。
-- GitHub Actions 的定时触发可能延迟，因此界面会通过 Netlify Function 主动触发 Worker；定时触发只用于补偿。
+- 界面会通过 Netlify Function 主动触发指定的 Worker job；未触发的 queued job 可在 GitHub Actions 页面手动运行或由未来的常驻 Worker 接管。
 - 使用 yt-dlp 下载字幕前，请确保你有处理相关频道与内容的权限，并遵守 YouTube 条款和适用的版权规则。

@@ -7,9 +7,6 @@ on:
         description: Supabase job UUID to process
         required: true
         type: string
-  schedule:
-    # A non-zero minute reduces contention with common top-of-hour schedules.
-    - cron: '17,47 * * * *'
 
 concurrency:
   group: caption-worker
